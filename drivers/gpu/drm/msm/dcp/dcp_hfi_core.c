@@ -518,6 +518,11 @@ void dcp_hfi_resp_callback(struct virtqueue *vq)
 					dev_err(hfi->dev,
 						"HFI error: cmd=0x%x pkt_id=%u\n",
 						pkt_info.cmd, pkt_info.packet_id);
+					/* LOCAL DEBUG: dump the firmware error response */
+					dev_err(hfi->dev, "HFI error: flags=0x%x id=%u payload_size=%u\n",
+						pkt_info.flags, pkt_info.id, pkt_info.payload_size);
+					print_hex_dump(KERN_ERR, "HFI err resp: ", DUMP_PREFIX_OFFSET,
+						       16, 4, buf->data, min_t(u32, len, 256), false);
 					dcp_hfi_complete_pending(hfi, &pkt_info, -EIO);
 				} else if (dcp_hfi_dispatch_event(hfi, &pkt_info)) {
 					/* Event dispatch runs before flag handling. */

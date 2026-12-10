@@ -803,6 +803,18 @@ static void dcp_dsi_init_hfi_config_defaults(struct dcp_dsi_hfi_config *cfg,
 	cfg->wr_mem_continue = 0x3C;
 
 	cfg->phy_type = HFI_PANEL_PHY_OLED;
+	/* LOCAL HACK (maili QRD): the NT37802 panel is wired for C-PHY */
+	cfg->cphy_mode = true;
+	/* LOCAL HACK (maili QRD): downstream qcom,mdss-dsi-panel-phy-timings, timing@0 */
+	{
+		static const u32 qrd_phy_timings[] = {
+			0x00, 0x00, 0x00, 0x00, 0x23, 0x23, 0x08,
+			0x19, 0x08, 0x02, 0x04, 0x00, 0x00, 0x00,
+		};
+
+		memcpy(cfg->phy_timings, qrd_phy_timings, sizeof(qrd_phy_timings));
+		cfg->num_phy_timings = ARRAY_SIZE(qrd_phy_timings);
+	}
 	cfg->bllp_eof_power_mode = true;
 	cfg->bllp_power_mode = true;
 	cfg->lane_map = 1;
