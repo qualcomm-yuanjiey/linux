@@ -14,6 +14,8 @@
 #include "iris_platform_sm8550.h"
 #include "iris_platform_maili.h"
 
+#define WRAPPER_INTR_STATUS_A2HWD_BMSK		BIT(3)
+
 static const struct iris_firmware_desc iris_vpu40_p1_s8_gen2_desc = {
 	.firmware_data = &iris_hfi_gen2_data,
 	.get_vpu_buffer_size = iris_vpu4x_buf_size,
@@ -21,10 +23,10 @@ static const struct iris_firmware_desc iris_vpu40_p1_s8_gen2_desc = {
 };
 
 static const u32 iris_fmts_vpu4x_dec[] = {
-	[IRIS_FMT_H264] = V4L2_PIX_FMT_H264,
-	[IRIS_FMT_HEVC] = V4L2_PIX_FMT_HEVC,
-	[IRIS_FMT_VP9] = V4L2_PIX_FMT_VP9,
-	[IRIS_FMT_AV1] = V4L2_PIX_FMT_AV1,
+	V4L2_PIX_FMT_H264,
+	V4L2_PIX_FMT_HEVC,
+	V4L2_PIX_FMT_VP9,
+	V4L2_PIX_FMT_AV1,
 };
 
 static const struct icc_info iris_icc_info_vpu4x[] = {
@@ -77,9 +79,12 @@ const struct iris_platform_data maili_data = {
 	.inst_iris_fmts = iris_fmts_vpu4x_dec,
 	.inst_iris_fmts_size = ARRAY_SIZE(iris_fmts_vpu4x_dec),
 	.inst_caps = &platform_inst_cap_sm8550,
+	.slice_caps = &iris_vpu2_vpu3x_slice_caps,
 	.tz_cp_config_data = tz_cp_config_vpu4x,
 	.tz_cp_config_data_size = ARRAY_SIZE(tz_cp_config_vpu4x),
 	.num_vpp_pipe = 1,
+	.wd_intr_mask = WRAPPER_INTR_STATUS_A2HWD_BMSK,
+	.icc_ib_multiplier = 1,
 	.max_session_count = 16,
 	.max_core_mbpf = NUM_MBS_8K,
 	.max_core_mbps = NUM_MBS_8K * 30,
