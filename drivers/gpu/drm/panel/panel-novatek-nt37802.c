@@ -61,8 +61,9 @@ static int novatek_nt37802_set_supply_voltages(struct novatek_nt37802 *ctx)
 	if (ret)
 		return ret;
 
+	/* LOCAL HACK (maili QRD): downstream dsi_panel_pwr_ext_ddic_supply vdd = 1.2 V */
 	ret = regulator_set_voltage(ctx->supplies[NT37802_SUPPLY_VDD].consumer,
-				    1100000, 1950000);
+				    1200000, 1200000);
 	if (ret)
 		return ret;
 
@@ -256,9 +257,16 @@ static const struct nt37802_cmd nt37802_init_cmds[] = {
 	NT37802_CMD(0xd5, 0x56),
 	NT37802_CMD(0x6f, 0x03),
 	NT37802_CMD(0xb5, 0x35),
-	NT37802_CMD(0xf0, 0x55, 0xaa, 0x52, 0x08, 0x01),
-	NT37802_CMD(0x6f, 0x04),
-	NT37802_CMD(0xb2, 0x20),
+	/* LOCAL HACK (maili QRD): tail of downstream nt37802 i2c-cphy on-command */
+	NT37802_CMD(0xf0, 0x55, 0xaa, 0x52, 0x08, 0x00),
+	NT37802_CMD(0x6f, 0x2d),
+	NT37802_CMD(0xb5, 0xa8, 0xa8, 0xa8, 0xa8, 0xa8, 0xa8, 0xa8, 0xa8, 0xa8, 0xa8,
+		    0xa8, 0xa8, 0xa8, 0xa8, 0xa8, 0xa8, 0x8e, 0x8e, 0x87, 0x87, 0x50,
+		    0x50, 0x50),
+	NT37802_CMD(0x6f, 0x44),
+	NT37802_CMD(0xb5, 0xa8, 0xa8, 0xa8, 0xa8, 0xa8, 0xa8, 0xa8, 0xa8, 0xa8, 0xa8,
+		    0xa8, 0xa8, 0xa8, 0xa8, 0xa8, 0xa8, 0x8e, 0x8e, 0x87, 0x87, 0x50,
+		    0x50, 0x50),
 };
 
 static void novatek_nt37802_set_reset(struct novatek_nt37802 *ctx, int value)
@@ -321,6 +329,8 @@ static int novatek_nt37802_prepare(struct drm_panel *panel)
 	mipi_dsi_msleep(&dsi_ctx, 120);
 
 	drm_dsc_pps_payload_pack(&pps, &ctx->dsc);
+	/* LOCAL DEBUG (maili QRD): dump the PPS sent to the panel */
+	print_hex_dump(KERN_INFO, "nt37802 PPS: ", DUMP_PREFIX_OFFSET, 16, 1, &pps, sizeof(pps), false);
 	mipi_dsi_picture_parameter_set_multi(&dsi_ctx, &pps);
 	mipi_dsi_compression_mode_multi(&dsi_ctx, true);
 	if (dsi_ctx.accum_err) {
@@ -488,7 +498,9 @@ static int novatek_nt37802_probe(struct mipi_dsi_device *dsi)
 
 	novatek_nt37802_init_dsc(ctx);
 
-	dsi->lanes = 4;
+	/* LOCAL HACK (maili QRD): C-PHY panel, 3 trios at 698.934138 Msym/s */
+	dsi->lanes = 3;
+	dsi->hs_rate = 698934138;
 	dsi->format = MIPI_DSI_FMT_RGB888;
 	dsi->mode_flags = MIPI_DSI_MODE_NO_EOT_PACKET |
 			  MIPI_DSI_CLOCK_NON_CONTINUOUS;
