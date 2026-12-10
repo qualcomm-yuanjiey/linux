@@ -26,6 +26,10 @@
 	compatible = "qcom,maili-mtp", "qcom,maili";
 	chassis-type = "handset";
 
+	/* local: let the LE meta ABL pick this dtb (SM8950 v1.0, SoC dtb) */
+	qcom,msm-id = <735 0x10000>;
+	qcom,board-id = <0 0>;
+
 	aliases {
 		serial0 = &uart7;
 	};

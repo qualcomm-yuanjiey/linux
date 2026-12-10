@@ -317,6 +317,11 @@
 		#size-cells = <2>;
 		ranges;
 
+		gunyah_hyp_mem: gunyah-hyp@80000000 {
+			reg = <0x0 0x80000000 0x0 0xe00000>;
+			no-map;
+		};
+
 		cpucp_slc_mem_sub: cpucp@81230000 {
 			reg = <0x0 0x81230000 0x0 0x1000>;
 			no-map;
@@ -402,6 +407,16 @@
 
 		q6_cdsp_dtb_mem: q6-cdsp-dtb@9d200000 {
 			reg = <0x0 0x9d200000 0x0 0x80000>;
+			no-map;
+		};
+
+		dcp_dtb_mem: dcp-dtb@a0000000 {
+			reg = <0x0 0xa0000000 0x0 0x80000>;
+			no-map;
+		};
+
+		dcp_mem: dcp@a0080000 {
+			reg = <0x0 0xa0080000 0x0 0x400000>;
 			no-map;
 		};
 
