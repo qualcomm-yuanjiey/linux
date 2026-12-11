@@ -1013,6 +1013,11 @@ int dcp_hfi_init(struct dcp_drv *drv,
 
 	xa_init(&hfi->pending_xa);
 
+	/* Debug only: the display still works without the firmware log. */
+	ret = dcp_hfi_init_fw_trace_mem(hfi);
+	if (ret)
+		dev_warn(hfi->dev, "fw debug memory unavailable: %d\n", ret);
+
 	INIT_WORK(&hfi->resource_vote_work, dcp_hfi_resource_vote_work);
 	INIT_DELAYED_WORK(&hfi->resp_repost_work, dcp_hfi_resp_repost_work);
 	INIT_LIST_HEAD(&hfi->resp_repost_list);
@@ -1075,6 +1080,7 @@ err:
 
 	dcp_hfi_free_pool(hfi, hfi->cmd_pool, DCP_HFI_CMD_POOL_SIZE);
 	dcp_hfi_free_pool(hfi, hfi->resp_pool, DCP_HFI_RESP_POOL_SIZE);
+	dcp_hfi_deinit_fw_trace_mem(hfi);
 	return ret;
 }
 
@@ -1152,4 +1158,5 @@ void dcp_hfi_deinit(struct dcp_hfi *hfi)
 
 	dcp_hfi_free_pool(hfi, hfi->cmd_pool, DCP_HFI_CMD_POOL_SIZE);
 	dcp_hfi_free_pool(hfi, hfi->resp_pool, DCP_HFI_RESP_POOL_SIZE);
+	dcp_hfi_deinit_fw_trace_mem(hfi);
 }

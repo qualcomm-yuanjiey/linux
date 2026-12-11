@@ -9,7 +9,9 @@
 #define __DCP_HFI_H__
 
 #include <linux/completion.h>
+#include <linux/debugfs.h>
 #include <linux/dma-mapping.h>
+#include <linux/iommu.h>
 #include <linux/list.h>
 #include <linux/mutex.h>
 #include <linux/scatterlist.h>
@@ -135,6 +137,20 @@ struct dcp_hfi_completion {
 	u32 packet_id;
 };
 
+/**
+ * struct dcp_hfi_dbg_mem - host memory shared with DCP firmware for debug
+ * @va: kernel virtual address
+ * @size: requested size in bytes
+ * @alloc_size: page aligned size actually allocated and mapped
+ * @iova: firmware visible IOVA the memory is mapped at
+ */
+struct dcp_hfi_dbg_mem {
+	void *va;
+	size_t size;
+	size_t alloc_size;
+	unsigned long iova;
+};
+
 struct dcp_hfi {
 	struct device *dev;
 	struct dcp_drv *drv;
@@ -176,6 +192,13 @@ struct dcp_hfi {
 	struct mutex caps_cache_lock;
 	struct dcp_hfi_caps_cache caps_cache;
 
+	/* Firmware debug memory, mapped at fixed IOVAs the firmware expects. */
+	struct iommu_domain *dbg_domain;
+	struct dcp_hfi_dbg_mem fw_trace_mem;
+	struct dcp_hfi_dbg_mem fw_log_mem;
+	struct dentry *dbg_root;
+	struct debugfs_blob_wrapper fw_trace_blob;
+	struct debugfs_blob_wrapper fw_log_blob;
 };
 
 int dcp_hfi_init(struct dcp_drv *drv, struct virtio_device *vdev,
@@ -186,6 +209,9 @@ void dcp_hfi_quiesce_queues(struct dcp_hfi *hfi);
 int dcp_hfi_restore_queues(struct dcp_hfi *hfi, struct virtqueue *cmd_vq,
 			   struct virtqueue *resp_vq);
 void dcp_hfi_deinit(struct dcp_hfi *hfi);
+
+int dcp_hfi_init_fw_trace_mem(struct dcp_hfi *hfi);
+void dcp_hfi_deinit_fw_trace_mem(struct dcp_hfi *hfi);
 
 void dcp_hfi_resp_callback(struct virtqueue *vq);
 void dcp_hfi_cmd_callback(struct virtqueue *vq);
