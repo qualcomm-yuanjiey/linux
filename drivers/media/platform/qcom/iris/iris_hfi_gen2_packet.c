@@ -3,6 +3,7 @@
  * Copyright (c) 2022-2024 Qualcomm Innovation Center, Inc. All rights reserved.
  */
 
+#include <linux/module.h>
 #include <linux/printk.h>
 #include <linux/soc/qcom/ubwc.h>
 
@@ -119,6 +120,38 @@ static void iris_hfi_gen2_create_packet(struct iris_hfi_header *hdr, u32 pkt_typ
 
 	hdr->num_packets++;
 	hdr->size += pkt->size;
+}
+
+/* firmware log mask, same bits as downstream msm_fw_debug: LOW 1, MED 2, HIGH 4, ERROR 8, FATAL 0x10, PERF 0x20, TRACE 0x40 */
+static unsigned int fw_dbg_level = 0x7f;
+module_param(fw_dbg_level, uint, 0644);
+MODULE_PARM_DESC(fw_dbg_level, "Iris firmware debug log level mask");
+
+void iris_hfi_gen2_packet_sys_debug(struct iris_core *core, struct iris_hfi_header *hdr)
+{
+	u32 payload = 0;
+
+	iris_hfi_gen2_create_header(hdr, 0, core->header_id++);
+
+	payload = 0;
+	iris_hfi_gen2_create_packet(hdr,
+				    HFI_PROP_DEBUG_CONFIG,
+				    HFI_HOST_FLAGS_NONE,
+				    HFI_PAYLOAD_U32_ENUM,
+				    HFI_PORT_NONE,
+				    core->packet_id++,
+				    &payload,
+				    sizeof(u32));
+
+	payload = fw_dbg_level;
+	iris_hfi_gen2_create_packet(hdr,
+				    HFI_PROP_DEBUG_LOG_LEVEL,
+				    HFI_HOST_FLAGS_NONE,
+				    HFI_PAYLOAD_U32_ENUM,
+				    HFI_PORT_NONE,
+				    core->packet_id++,
+				    &payload,
+				    sizeof(u32));
 }
 
 void iris_hfi_gen2_packet_sys_init(struct iris_core *core, struct iris_hfi_header *hdr)
