@@ -3,6 +3,8 @@
 
 #include <linux/bitfield.h>
 #include <linux/clk.h>
+#include <linux/debugfs.h>
+#include <linux/seq_file.h>
 #include <linux/firmware/qcom/qcom_scm.h>
 #include <linux/interconnect.h>
 #include <linux/of_platform.h>
@@ -2341,6 +2343,48 @@ err_clk:
 	return ret;
 }
 
+/* GMU log record, same layout as downstream struct gmu_log_rec / trace_gmu_event */
+struct a6xx_gmu_log_rec {
+	u32 event;
+	u32 ticks;	/* 19.2 MHz */
+	u32 data1;
+	u32 data2;
+};
+
+#define GMU_LOG_FILL	0xdeadba55
+
+static int a6xx_gmu_log_show(struct seq_file *s, void *unused)
+{
+	struct a6xx_gmu *gmu = s->private;
+	struct a6xx_gmu_log_rec *rec = gmu->log.virt;
+	unsigned int nrec = gmu->log.size / sizeof(*rec);
+	unsigned int i, start = 0, shown = 0;
+
+	/* no write index in the buffer: oldest record follows the one backward step in ticks */
+	for (i = 1; i < nrec; i++) {
+		if (rec[i].ticks && rec[i - 1].ticks && rec[i].ticks < rec[i - 1].ticks) {
+			start = i;
+			break;
+		}
+	}
+
+	seq_printf(s, "gmu log iova=%llx size=%zu nrec=%u oldest=%u\n",
+		   gmu->log.iova, gmu->log.size, nrec, start);
+
+	for (i = 0; i < nrec; i++) {
+		struct a6xx_gmu_log_rec *r = &rec[(start + i) % nrec];
+
+		if (!r->ticks || r->event == GMU_LOG_FILL)
+			continue;
+		seq_printf(s, "[%10llu us] event=%08u data1=0x%08x data2=0x%08x\n",
+			   div_u64((u64)r->ticks * 10, 192), r->event, r->data1, r->data2);
+		shown++;
+	}
+	seq_printf(s, "records=%u\n", shown);
+	return 0;
+}
+DEFINE_SHOW_ATTRIBUTE(a6xx_gmu_log);
+
 int a6xx_gmu_init(struct a6xx_gpu *a6xx_gpu, struct device_node *node)
 {
 	struct platform_device *pdev = of_find_device_by_node(node);
@@ -2440,6 +2484,7 @@ int a6xx_gmu_init(struct a6xx_gpu *a6xx_gpu, struct device_node *node)
 	ret = a6xx_gmu_memory_alloc(gmu, &gmu->log, SZ_16K, 0, "log");
 	if (ret)
 		goto err_memory;
+	debugfs_create_file("gmu_log", 0444, NULL, gmu, &a6xx_gmu_log_fops);
 
 	/* Allocate memory for for the HFI queues */
 	ret = a6xx_gmu_memory_alloc(gmu, &gmu->hfi, SZ_16K, 0, "hfi");
