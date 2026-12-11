@@ -338,3 +338,11 @@ config QCOM_UBWC_CONFIG
 	  (UBWC) engines across various IP blocks, which need to be initialized
 	  with coherent configuration data. This module functions as a single
 	  source of truth for that information.
+
+config QCOM_DSP_LOG_PROBE
+	bool "Debug probe for DSP log buffer locations"
+	depends on QCOM_SMEM=y && REMOTEPROC=y && DEBUG_FS
+	help
+	  Adds debugfs/dsp_log_probe/report, listing remoteproc memory regions
+	  and SMEM items, to find where a DSP log ring buffer could be read.
+	  Debug only.
